@@ -34,7 +34,7 @@ class BaseStrokeConsumer:
         key, value = parts
         if key == 'brush.type':
             self.current_brush = value
-        elif key == 'brush.size':
+        elif key in ('brush.size', 'brush.size.set'):
             try:
                 self.current_brush_size = float(value)
             except ValueError:
