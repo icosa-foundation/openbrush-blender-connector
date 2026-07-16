@@ -38,6 +38,7 @@ server_thread = None
 active_listener_port = DEFAULT_LISTENER_PORT
 log_incoming = False
 polling_active = False
+poll_in_flight = threading.Event()
 stroke_queue = queue.Queue()
 STROKE_CONSUMER_INSTANCE = None  # Will be set based on preference
 
@@ -269,6 +270,8 @@ def _do_poll(ob_host, ob_port, client_id):
         pass  # Open Brush not reachable; stay silent
     except Exception as e:
         print(f"[OpenBrush] Poll error: {e}")
+    finally:
+        poll_in_flight.clear()
 
 def poll_open_brush():
     """Blender timer — spawns a thread to fetch strokes, returns next interval."""
@@ -278,12 +281,22 @@ def poll_open_brush():
     if not addon:
         return None
     prefs = addon.preferences
-    threading.Thread(
-        target=_do_poll,
-        args=(prefs.openbrush_host, prefs.openbrush_port, prefs.client_id),
-        daemon=True,
-    ).start()
+    # Commands are stateful (brush/color set before draw.stroke), so overlapping
+    # polls must not interleave batches — skip this tick if one is still running.
+    if not poll_in_flight.is_set():
+        poll_in_flight.set()
+        threading.Thread(
+            target=_do_poll,
+            args=(prefs.openbrush_host, prefs.openbrush_port, prefs.client_id),
+            daemon=True,
+        ).start()
     return prefs.poll_interval
+
+def stop_polling():
+    global polling_active
+    polling_active = False
+    if bpy.app.timers.is_registered(poll_open_brush):
+        bpy.app.timers.unregister(poll_open_brush)
 
 def process_stroke_queue():
     consumer = get_stroke_consumer()
@@ -310,10 +323,11 @@ class HTTP_LISTENER_OT_toggle(bpy.types.Operator):
                 if not prefs.client_id:
                     prefs.client_id = _generate_client_id()
                 polling_active = True
-                bpy.app.timers.register(poll_open_brush, first_interval=prefs.poll_interval)
+                if not bpy.app.timers.is_registered(poll_open_brush):
+                    bpy.app.timers.register(poll_open_brush, first_interval=prefs.poll_interval)
                 self.report({'INFO'}, f"Polling started (client ID: {prefs.client_id})")
             else:
-                polling_active = False
+                stop_polling()
                 self.report({'INFO'}, "Polling stopped")
 
         return {'FINISHED'}
@@ -331,7 +345,10 @@ class HTTP_LISTENER_OT_register(bpy.types.Operator):
             ob_port = prefs.openbrush_port
 
             if prefs.connection_mode == 'HTTP_LISTENER':
-                param = f"http://{prefs.callback_host}:{active_listener_port}/"
+                # active_listener_port is only meaningful while the server is
+                # running; otherwise report the port the server will use.
+                port = active_listener_port if httpd is not None else prefs.listener_port
+                param = f"http://{prefs.callback_host}:{port}/"
             else:
                 if not prefs.client_id:
                     prefs.client_id = _generate_client_id()
@@ -451,8 +468,7 @@ def unregister():
     bpy.utils.unregister_class(OpenBrushSettings)
     bpy.utils.unregister_class(OpenBrushAddonPreferences)
 
-    global polling_active
-    polling_active = False  # causes poll_open_brush timer to self-unregister
+    stop_polling()
     stop_http_server()
     try:
         bpy.app.timers.unregister(process_stroke_queue)
