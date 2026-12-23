@@ -16,6 +16,8 @@ class BaseStrokeConsumer:
         self.current_color: tuple = (1.0, 1.0, 1.0)
         self.current_brush: Optional[str] = None
         self.current_brush_size: float = 1.0
+        # Real stroke width in Open Brush units. None if Open Brush is too old to send it.
+        self.current_brush_width: Optional[float] = None
         self.current_path: Optional[list] = None
         self.path_ready: bool = False
 
@@ -42,6 +44,13 @@ class BaseStrokeConsumer:
         elif key in ('brush.size', 'brush.size.set'):
             try:
                 self.current_brush_size = float(value)
+                # Sent before brush.size.absolute, so a stale width never outlives its stroke
+                self.current_brush_width = None
+            except ValueError:
+                pass
+        elif key == 'brush.size.absolute':
+            try:
+                self.current_brush_width = float(value)
             except ValueError:
                 pass
         elif key == 'color.set.rgb':

@@ -5,6 +5,9 @@ from .stroke_consumer import BaseStrokeConsumer
 from .brush_sizes import point_radii, to_blender_position
 from .brush_mappings import assign_render_engine_brush, get_brush_mapping, get_render_engine_brush_name
 
+# Marks the object that receives streamed strokes, so it can be renamed
+STREAM_TARGET_KEY = "openbrush_stream_target"
+
 # Per-point attributes read by the Open Brush Render Engine add-on
 NORMAL_ATTR = "stroke_normal"
 UP_ATTR = "stroke_up"
@@ -53,11 +56,11 @@ class GreasePencilStrokeConsumer(BaseStrokeConsumer):
         print(f"Processing stroke with {len(self.current_path)} points")
         print(f"Brush: {brush_mapping.name} ({self.current_brush}), Size: {self.current_brush_size}, Color: {self.current_color}")
         
-        # Find or create a Grease Pencil object
+        # Find our own object in this scene, or create one. Never draw into other Grease Pencil objects.
         # Blender 5.0 uses 'GREASEPENCIL' instead of 'GPENCIL'
         gp_obj = None
-        for obj in bpy.data.objects:
-            if obj.type == 'GREASEPENCIL':
+        for obj in bpy.context.scene.objects:
+            if obj.type == 'GREASEPENCIL' and obj.get(STREAM_TARGET_KEY):
                 gp_obj = obj
                 break
         
@@ -66,6 +69,7 @@ class GreasePencilStrokeConsumer(BaseStrokeConsumer):
             # Blender 5.0 uses grease_pencils
             gp_data = bpy.data.grease_pencils.new('OpenBrushGP')
             gp_obj = bpy.data.objects.new('OpenBrushGP', gp_data)
+            gp_obj[STREAM_TARGET_KEY] = True
             bpy.context.collection.objects.link(gp_obj)
         
         gp = gp_obj.data
@@ -129,7 +133,9 @@ class GreasePencilStrokeConsumer(BaseStrokeConsumer):
         stroke = drawing.strokes[-1]
         
         # Set point positions and attributes
-        radii = point_radii(self.current_brush, self.current_brush_size, self.current_path)
+        radii = point_radii(
+            self.current_brush, self.current_brush_size, self.current_path, self.current_brush_width
+        )
         for i, pt in enumerate(self.current_path):
             stroke.points[i].position = to_blender_position(pt)
             

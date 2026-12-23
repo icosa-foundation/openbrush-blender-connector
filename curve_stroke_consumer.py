@@ -29,7 +29,9 @@ class CurveStrokeConsumer(BaseStrokeConsumer):
         spline.points.add(len(self.current_path) - 1)  # -1 because spline starts with 1 point
         
         # Set point positions
-        radii = point_radii(self.current_brush, self.current_brush_size, self.current_path)
+        radii = point_radii(
+            self.current_brush, self.current_brush_size, self.current_path, self.current_brush_width
+        )
         for i, pt in enumerate(self.current_path):
             # Curve points use 4D coordinates (x, y, z, w)
             spline.points[i].co = (*to_blender_position(pt), 1.0)
