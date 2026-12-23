@@ -3,6 +3,11 @@ import queue
 import json
 from typing import Optional
 
+def srgb_to_linear(c: float) -> float:
+    """Open Brush sends sRGB colors; Blender stores scene-linear ones."""
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
 class BaseStrokeConsumer:
 
     """Base class for consuming stroke commands from a queue."""
@@ -41,7 +46,7 @@ class BaseStrokeConsumer:
                 pass
         elif key == 'color.set.rgb':
             try:
-                rgb = [float(x) for x in value.split(',')]
+                rgb = [srgb_to_linear(float(x)) for x in value.split(',')]
                 self.current_color = tuple(rgb)
             except Exception:
                 pass
