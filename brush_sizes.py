@@ -7,6 +7,8 @@ Values come from each brush's BrushDescriptor (m_BrushSizeRange, m_PressureSizeR
 import math
 from typing import Optional
 
+import numpy as np
+
 # Open Brush works in decimeters, Blender in meters
 UNITS_TO_METERS = 0.1
 
@@ -135,6 +137,13 @@ def to_blender_position(pt) -> tuple:
     return (pt[0] * UNITS_TO_METERS, pt[2] * UNITS_TO_METERS, pt[1] * UNITS_TO_METERS)
 
 
+def radii_from_width(brush_guid: Optional[str], width: float, pressures) -> np.ndarray:
+    """Radius in meters for each point of a stroke. ``width`` is in Open Brush units."""
+    uses_pressure = BRUSH_SIZES.get((brush_guid or "").lower(), DEFAULT_BRUSH_SIZE)[2]
+    pressures = np.asarray(pressures, dtype=float)
+    return 0.5 * width * UNITS_TO_METERS * (pressures if uses_pressure else np.ones_like(pressures))
+
+
 def point_radii(brush_guid: Optional[str], size01: float, path, width: Optional[float] = None) -> list:
     """Radius in meters for each point of a stroke.
 
@@ -142,9 +151,8 @@ def point_radii(brush_guid: Optional[str], size01: float, path, width: Optional[
     worked out from ``size01``, which is wrong if the canvas was scaled.
     The brush size slider is linear in the square root of the width (PointerScript.BrushSize01).
     """
-    smallest, largest, uses_pressure = BRUSH_SIZES.get((brush_guid or "").lower(), DEFAULT_BRUSH_SIZE)
+    smallest, largest, _ = BRUSH_SIZES.get((brush_guid or "").lower(), DEFAULT_BRUSH_SIZE)
     if width is None:
         low, high = math.sqrt(smallest), math.sqrt(largest)
         width = (low + (high - low) * max(size01, 0.0)) ** 2
-    radius = 0.5 * width * UNITS_TO_METERS
-    return [radius * pt[6] if uses_pressure and len(pt) > 6 else radius for pt in path]
+    return radii_from_width(brush_guid, width, [pt[6] if len(pt) > 6 else 1.0 for pt in path]).tolist()

@@ -3,9 +3,7 @@ import queue
 import json
 from typing import Optional
 
-def srgb_to_linear(c: float) -> float:
-    """Open Brush sends sRGB colors; Blender stores scene-linear ones."""
-    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+from .grease_pencil_strokes import srgb_to_linear
 
 
 class BaseStrokeConsumer:
