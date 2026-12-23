@@ -1,6 +1,11 @@
 import bpy
 from .stroke_consumer import BaseStrokeConsumer
+from .brush_sizes import point_radii, to_blender_position
 from .brush_mappings import assign_render_engine_brush
+
+# Same as the Open Brush Render Engine's default curve radius, so both show the same width
+BEVEL_DEPTH = 0.025
+
 
 class CurveStrokeConsumer(BaseStrokeConsumer):
     """Consumes stroke commands and creates Bezier curve strokes in Blender."""
@@ -16,7 +21,7 @@ class CurveStrokeConsumer(BaseStrokeConsumer):
         # Create a new curve for each stroke
         curve_data = bpy.data.curves.new(name='OpenBrushStroke', type='CURVE')
         curve_data.dimensions = '3D'
-        curve_data.bevel_depth = self.current_brush_size * 0.01  # Convert to reasonable size
+        curve_data.bevel_depth = BEVEL_DEPTH  # Point radii below are relative to this
         curve_data.bevel_resolution = 4
         
         # Create a new spline in the curve
@@ -24,14 +29,11 @@ class CurveStrokeConsumer(BaseStrokeConsumer):
         spline.points.add(len(self.current_path) - 1)  # -1 because spline starts with 1 point
         
         # Set point positions
+        radii = point_radii(self.current_brush, self.current_brush_size, self.current_path)
         for i, pt in enumerate(self.current_path):
-            # Convert from Unity coordinates (Z forward) to Blender (Z up)
-            # Unity: X, Y, Z → Blender: X, Z, Y
             # Curve points use 4D coordinates (x, y, z, w)
-            spline.points[i].co = (pt[0], pt[2], pt[1], 1.0)
-            # Optionally use pressure to vary radius
-            if len(pt) > 6:
-                spline.points[i].radius = pt[6]
+            spline.points[i].co = (*to_blender_position(pt), 1.0)
+            spline.points[i].radius = radii[i] / BEVEL_DEPTH
         
         # Create object from curve
         curve_obj = bpy.data.objects.new('OpenBrushStroke', curve_data)

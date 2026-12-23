@@ -74,7 +74,7 @@ TODO
 ### Brush Properties
 
 Each brush is configured with:
-- **Radius Scale** - Brush-specific thickness multiplier
+- **Size Range** - Real stroke width, from the brush's own size range in Open Brush
 - **Pressure Sensitivity** - Enabled for pressure-responsive brushes
 - **Emission** - Glowing materials for light-based brushes
 - **Opacity** - Semi-transparent effects for highlighters
@@ -93,8 +93,8 @@ Each brush is configured with:
 
 ### Strokes are too small/large
 - Brush size is controlled by Open Brush's brush size setting
-- Each brush has a radius scale multiplier (see `brush_mappings.py`)
-- Adjust the `0.01` scaling factor in `grease_pencil_stroke_consumer.py` if needed
+- Each brush has its own size range (see `brush_sizes.py`)
+- Sketches arrive at life size: 10 Open Brush units = 1 Blender meter
 
 ### Coordinate mismatch
 - Strokes are automatically converted from Unity coordinates (Z-forward) to Blender coordinates (Z-up)
@@ -111,8 +111,6 @@ Edit `brush_mappings.py` to customize how Open Brush brushes map to Blender prop
     name="MyBrush",
     corner_type='ROUND',      # 'ROUND', 'SHARP', 'FLAT'
     cap_mode='ROUND',         # 'ROUND', 'FLAT'
-    radius_scale=1.5,         # Thickness multiplier
-    use_pressure=True,        # Enable pressure sensitivity
     use_emission=True,        # Make material glow
     emission_strength=2.0,    # Glow intensity
 )
@@ -149,7 +147,7 @@ PORT = 8080  # Change to your preferred port
 
 Open Brush uses Unity's left-handed coordinate system (Z-forward), while Blender uses a right-handed system (Z-up). The conversion is:
 
-- Unity `(X, Y, Z)` → Blender `(X, Z, Y)`
+- Unity `(X, Y, Z)` → Blender `(X, Z, Y) × 0.1` (decimeters to meters)
 
 ## Contributing
 

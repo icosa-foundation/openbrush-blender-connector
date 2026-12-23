@@ -2,6 +2,7 @@ import math
 
 import bpy
 from .stroke_consumer import BaseStrokeConsumer
+from .brush_sizes import point_radii, to_blender_position
 from .brush_mappings import assign_render_engine_brush, get_brush_mapping, get_render_engine_brush_name
 
 # Per-point attributes read by the Open Brush Render Engine add-on
@@ -128,17 +129,11 @@ class GreasePencilStrokeConsumer(BaseStrokeConsumer):
         stroke = drawing.strokes[-1]
         
         # Set point positions and attributes
+        radii = point_radii(self.current_brush, self.current_brush_size, self.current_path)
         for i, pt in enumerate(self.current_path):
-            # Convert from Unity coordinates (Z forward) to Blender (Z up)
-            # Unity: X, Y, Z → Blender: X, Z, Y
-            stroke.points[i].position = (pt[0], pt[2], pt[1])
+            stroke.points[i].position = to_blender_position(pt)
             
-            # Apply radius with brush mapping scale
-            base_radius = self.current_brush_size * brush_mapping.radius_scale * 0.01
-            if brush_mapping.use_pressure and len(pt) > 6:
-                stroke.points[i].radius = base_radius * pt[6]
-            else:
-                stroke.points[i].radius = base_radius
+            stroke.points[i].radius = radii[i]
             
             # Apply vertex color with opacity scale
             opacity = brush_mapping.opacity_scale
