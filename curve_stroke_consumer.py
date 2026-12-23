@@ -1,5 +1,6 @@
 import bpy
 from .stroke_consumer import BaseStrokeConsumer
+from .brush_mappings import assign_render_engine_brush
 
 class CurveStrokeConsumer(BaseStrokeConsumer):
     """Consumes stroke commands and creates Bezier curve strokes in Blender."""
@@ -53,6 +54,8 @@ class CurveStrokeConsumer(BaseStrokeConsumer):
                     bsdf.inputs['Emission Color'].default_value = (*self.current_color, 1.0)
                     bsdf.inputs['Emission Strength'].default_value = 0.5
         
+        assign_render_engine_brush(mat, self.current_brush)
+
         # Assign material to curve
         if curve_data.materials:
             curve_data.materials[0] = mat

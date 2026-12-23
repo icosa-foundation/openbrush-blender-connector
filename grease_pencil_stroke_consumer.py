@@ -1,6 +1,41 @@
+import math
+
 import bpy
 from .stroke_consumer import BaseStrokeConsumer
-from .brush_mappings import get_brush_mapping
+from .brush_mappings import assign_render_engine_brush, get_brush_mapping, get_render_engine_brush_name
+
+# Per-point attributes read by the Open Brush Render Engine add-on
+FORWARD_ATTR = "openbrush_forward"
+UP_ATTR = "openbrush_up"
+
+
+def euler_to_forward_up(rx: float, ry: float, rz: float):
+    """Convert Unity Euler angles (degrees, applied Z, X, Y) to Blender-space
+    forward and up vectors, using the same axis swap as stroke positions."""
+    sx, cx = math.sin(math.radians(rx)), math.cos(math.radians(rx))
+    sy, cy = math.sin(math.radians(ry)), math.cos(math.radians(ry))
+    sz, cz = math.sin(math.radians(rz)), math.cos(math.radians(rz))
+    forward = (cx * sy, -sx, cx * cy)
+    up = (-sz * cy + cz * sx * sy, cz * cx, sz * sy + cz * sx * cy)
+    return (forward[0], forward[2], forward[1]), (up[0], up[2], up[1])
+
+
+def store_orientations(drawing, path) -> None:
+    """Record the pointer orientation of the most recently added stroke's points."""
+    if any(len(pt) < 6 for pt in path):
+        return
+    for name in (FORWARD_ATTR, UP_ATTR):
+        if name not in drawing.attributes:
+            drawing.attributes.new(name, 'FLOAT_VECTOR', 'POINT')
+    # Look both up after creation: adding an attribute can invalidate earlier references
+    forward_data = drawing.attributes[FORWARD_ATTR].data
+    up_data = drawing.attributes[UP_ATTR].data
+    start = len(forward_data) - len(path)
+    for i, pt in enumerate(path):
+        forward, up = euler_to_forward_up(*pt[3:6])
+        forward_data[start + i].vector = forward
+        up_data[start + i].vector = up
+
 
 class GreasePencilStrokeConsumer(BaseStrokeConsumer):
     """Consumes stroke commands and creates Grease Pencil strokes in Blender.
@@ -55,6 +90,9 @@ class GreasePencilStrokeConsumer(BaseStrokeConsumer):
         
         # Create or get material
         brush_name = brush_mapping.name
+        if brush_name == "Default":
+            # Unmapped brushes still need a material each, to hold their own render brush
+            brush_name = get_render_engine_brush_name(self.current_brush) or brush_name
         mat_name = f"OpenBrushGP_{brush_name}"
         mat = bpy.data.materials.get(mat_name)
         
@@ -74,6 +112,8 @@ class GreasePencilStrokeConsumer(BaseStrokeConsumer):
                         bsdf.inputs['Emission Color'].default_value = (*self.current_color, 1.0)
                         bsdf.inputs['Emission Strength'].default_value = brush_mapping.emission_strength
         
+        assign_render_engine_brush(mat, self.current_brush)
+
         # Assign material to object if not already assigned
         if mat.name not in gp_obj.data.materials:
             gp_obj.data.materials.append(mat)
@@ -112,6 +152,8 @@ class GreasePencilStrokeConsumer(BaseStrokeConsumer):
         
         # Set stroke material
         stroke.material_index = mat_index
+
+        store_orientations(drawing, self.current_path)
         
         # TODO: Apply corner_type and cap_mode when API is available
         # These properties may need to be set via operators or attributes

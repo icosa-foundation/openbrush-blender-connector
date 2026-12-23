@@ -470,6 +470,60 @@ def get_brush_mapping(brush_guid: Optional[str]) -> BrushMapping:
     )
 
 
+# Brushes whose name in the Open Brush Render Engine add-on isn't the one in BRUSH_MAPPINGS,
+# either because the spelling differs or because the brush has no mapping.
+RENDER_ENGINE_BRUSH_NAMES = {
+    "a8147ce1-005e-abe4-88e8-09a1eaadcc89": "Rising Bubbles",
+    "2e03b1bf-3ebd-4609-9d7e-f4cafadc4dfa": "SquarePaper",
+    "1a26b8c0-8a07-4f8a-9fac-d2ef36e0cad0": "TaperedMarker_Flat",
+    "c86c058d-1bda-2e94-08db-f3d6a96ac4a1": "Marbled Rainbow",
+    "c5da2e70-a6e4-63a4-898c-5cfedef09c97": "Lofted (Hue Shift)",
+    "62fef968-e842-3224-4a0e-1fdb7cfb745c": "Wire (Lit)",
+    "f1114e2e-eb8d-4fde-915a-6e653b54e9f5": "Paper",
+    "39ee7377-7a9e-47a7-a0f8-0c77712f75d3": "ThickGeometry",
+    "30cb9af6-be41-4872-8f3e-cbff63fe3db8": "Digital",
+    "abfbb2aa-70b4-4a5c-8126-8eedda2b3628": "Race",
+    "8d1510b2-1fc5-4c90-8db7-4c07eecfd849": "Slice",
+    "cc131ff8-0d17-4677-93e0-d7cd19fea9ac": "PassthroughHull",
+    "55303bc4-c749-4a72-98d9-d23e68e76e18": "FlatDeprecated",
+}
+
+# Set on a material once its brush has been assigned, so later manual changes are kept.
+_RENDER_BRUSH_ASSIGNED = "openbrush_connector_brush"
+
+
+def get_render_engine_brush_name(brush_guid: Optional[str]) -> Optional[str]:
+    """Brush name used by the Open Brush Render Engine add-on, or None if unknown."""
+    if not brush_guid:
+        return None
+    guid = brush_guid.lower()
+    if guid in RENDER_ENGINE_BRUSH_NAMES:
+        return RENDER_ENGINE_BRUSH_NAMES[guid]
+    mapping = BRUSH_MAPPINGS.get(guid)
+    return mapping.name if mapping else None
+
+
+def assign_render_engine_brush(mat, brush_guid: Optional[str]) -> None:
+    """Select the streamed brush on a material for the Open Brush Render Engine add-on.
+
+    Does nothing if that add-on isn't enabled. Assigns once per material.
+    """
+    settings = getattr(mat, "openbrush", None)
+    if settings is None or not hasattr(settings, "brush") or _RENDER_BRUSH_ASSIGNED in mat:
+        return
+    name = get_render_engine_brush_name(brush_guid)
+    if name is None:
+        return
+    # A brush picked by hand before the first assignment wins.
+    if settings.brush == 'SCENE':
+        try:
+            settings.brush = name
+        except TypeError:
+            print(f"Open Brush Render Engine has no brush named {name!r}")
+            return
+    mat[_RENDER_BRUSH_ASSIGNED] = settings.brush
+
+
 def get_all_brush_names():
     """Get a list of all unique brush names."""
     return sorted(set(mapping.name for mapping in BRUSH_MAPPINGS.values()))
