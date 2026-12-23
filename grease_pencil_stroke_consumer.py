@@ -6,8 +6,8 @@ from .brush_sizes import point_radii, to_blender_position
 from .brush_mappings import assign_render_engine_brush, get_brush_mapping, get_render_engine_brush_name
 
 # Per-point attributes read by the Open Brush Render Engine add-on
-FORWARD_ATTR = "openbrush_forward"
-UP_ATTR = "openbrush_up"
+NORMAL_ATTR = "stroke_normal"
+UP_ATTR = "stroke_up"
 
 
 def euler_to_forward_up(rx: float, ry: float, rz: float):
@@ -25,11 +25,11 @@ def store_orientations(drawing, path) -> None:
     """Record the pointer orientation of the most recently added stroke's points."""
     if any(len(pt) < 6 for pt in path):
         return
-    for name in (FORWARD_ATTR, UP_ATTR):
+    for name in (NORMAL_ATTR, UP_ATTR):
         if name not in drawing.attributes:
             drawing.attributes.new(name, 'FLOAT_VECTOR', 'POINT')
     # Look both up after creation: adding an attribute can invalidate earlier references
-    forward_data = drawing.attributes[FORWARD_ATTR].data
+    forward_data = drawing.attributes[NORMAL_ATTR].data
     up_data = drawing.attributes[UP_ATTR].data
     start = len(forward_data) - len(path)
     for i, pt in enumerate(path):
