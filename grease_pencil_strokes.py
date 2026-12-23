@@ -34,6 +34,15 @@ def srgb_to_linear(c: float) -> float:
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
+def new_grease_pencil(name: str):
+    """New Grease Pencil data for Open Brush strokes, which are ordered by depth, not by when they were drawn."""
+    # Blender 4.x keeps the older kind of Grease Pencil in bpy.data.grease_pencils
+    v3 = hasattr(bpy.data, 'grease_pencils_v3')
+    gp_data = (bpy.data.grease_pencils_v3 if v3 else bpy.data.grease_pencils).new(name)
+    gp_data.stroke_depth_order = '3D'
+    return gp_data
+
+
 def get_or_create_material(brush_guid: Optional[str], color):
     """The material shared by all strokes made with a brush. ``color`` is only used if it's new."""
     mapping = get_brush_mapping(brush_guid)
