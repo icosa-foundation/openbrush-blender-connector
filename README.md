@@ -1,5 +1,8 @@
 # Open Brush Blender Connector
 
+> **This has moved.** Live painting is now part of the [Open Brush add-on for Blender](https://github.com/icosa-foundation/blender-tilt-importer), which also
+> imports sketches. Install that instead, and disable this add-on if you have it. This repo is no longer updated.
+
 Stream your Open Brush drawings directly into Blender in real-time! Choose Grease Pencil, Mesh or Curves as you paint.
 
 ![Open Brush to Blender](https://img.shields.io/badge/Open%20Brush-Blender-orange)
