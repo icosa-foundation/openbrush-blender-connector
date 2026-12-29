@@ -1,6 +1,6 @@
 # Open Brush Blender Connector
 
-> **This has moved.** Live painting is now part of the [Open Brush add-on for Blender](https://github.com/icosa-foundation/blender-tilt-importer), which also
+> **This has moved.** Live painting is now part of the [Open Brush add-on for Blender](https://github.com/icosa-foundation/blender-open-brush), which also
 > imports sketches. Install that instead, and disable this add-on if you have it. This repo is no longer updated.
 
 Stream your Open Brush drawings directly into Blender in real-time! Choose Grease Pencil, Mesh or Curves as you paint.
@@ -73,7 +73,7 @@ when the next batch arrives. Existing geometry stays in its original form.
 | Mesh | Brush meshes, node materials and animation | Indexed brush meshes and GPU animation |
 | Curves | Editable 3D poly splines with bevels | Brush shaders on the paths |
 
-Enable the [Open Brush Importer](https://github.com/icosa-foundation/blender-tilt-importer)
+Enable the [Open Brush Importer](https://github.com/icosa-foundation/blender-open-brush)
 for the shared pipeline. Mesh also requires the
 [Open Brush Render Engine](https://github.com/andybak/open_brush_blender/tree/stroke-normals)
 add-on. Only rendering with Open Brush requires its wgpu installation.
